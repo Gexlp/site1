@@ -1,0 +1,17 @@
+@page "/admin/logout"
+@rendermode InteractiveServer
+@using ECommerceShop.Infrastructure.Identity
+@using Microsoft.AspNetCore.Identity
+@attribute [AllowAnonymous]
+@inject SignInManager<ApplicationUser> SignInManager
+@inject IJSRuntime JSRuntime
+
+<p>Выход…</p>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        await SignInManager.SignOutAsync();
+        await JSRuntime.InvokeVoidAsync("window.location.replace", "/login");
+    }
+}

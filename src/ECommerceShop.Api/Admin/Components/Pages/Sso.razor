@@ -1,0 +1,14 @@
+@page "/admin/sso"
+@attribute [AllowAnonymous]
+@inject IHttpContextAccessor HttpContextAccessor
+
+@code {
+    protected override void OnInitialized()
+    {
+        var ctx = HttpContextAccessor.HttpContext;
+        if (ctx is not null)
+        {
+            ctx.Response.Redirect("/login");
+        }
+    }
+}

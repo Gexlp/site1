@@ -1,0 +1,42 @@
+@page
+@model ECommerceShop.Web.Pages.Orders.IndexModel
+@{
+    ViewData["Title"] = "Мои заказы";
+}
+
+<h1 class="mb-4">Мои заказы</h1>
+
+@if (!User.Identity?.IsAuthenticated ?? true)
+{
+    <p><a asp-page="/Account/Login">Войдите</a>, чтобы видеть историю заказов. Гостевые заказы доступны по прямой ссылке после оформления.</p>
+}
+
+@if (!Model.Orders.Any())
+{
+    <p class="text-muted">Заказов пока нет.</p>
+    return;
+}
+
+<table class="table">
+    <thead>
+    <tr>
+        <th>№</th>
+        <th>Дата</th>
+        <th>Статус</th>
+        <th>Сумма</th>
+        <th></th>
+    </tr>
+    </thead>
+    <tbody>
+    @foreach (var order in Model.Orders)
+    {
+        <tr>
+            <td>@order.Id.ToString()[..8]…</td>
+            <td>@order.CreatedAt.ToLocalTime().ToString("g")</td>
+            <td>@order.Status</td>
+            <td>@order.TotalAmount.ToString("N2") ₽</td>
+            <td><a asp-page="/Orders/Detail" asp-route-id="@order.Id">Подробнее</a></td>
+        </tr>
+    }
+    </tbody>
+</table>

@@ -1,0 +1,15 @@
+﻿@page "/"
+@attribute [Authorize(Roles = RoleNames.Admin)]
+
+<PageTitle>Админка</PageTitle>
+
+<h1>Панель управления</h1>
+<p>Локальный черновик интернет-магазина без платежей.</p>
+
+<ul>
+    <li><a href="/categories">Управление категориями</a></li>
+    <li><a href="/products">Управление товарами</a></li>
+    <li><a href="/orders">Заказы</a></li>
+</ul>
+
+<p class="text-muted">Витрина: запустите проект <code>ECommerceShop.Web</code> (порт 5180).</p>

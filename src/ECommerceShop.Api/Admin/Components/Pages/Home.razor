@@ -1,0 +1,13 @@
+@page "/admin"
+@attribute [Authorize(Roles = RoleNames.Admin)]
+
+<PageTitle>Админка</PageTitle>
+
+<h1>Панель управления</h1>
+<p>Локальный черновик интернет-магазина без платежей.</p>
+
+<ul>
+    <li><a href="/admin/categories">Управление категориями</a></li>
+    <li><a href="/admin/products">Управление товарами</a></li>
+    <li><a href="/admin/orders">Заказы</a></li>
+</ul>

@@ -1,0 +1,116 @@
+@page "/admin/categories"
+@attribute [Authorize(Roles = RoleNames.Admin)]
+@inject ICatalogService Catalog
+@rendermode InteractiveServer
+
+<PageTitle>Категории</PageTitle>
+
+<h1>Категории</h1>
+
+@if (!string.IsNullOrEmpty(_message))
+{
+    <div class="alert alert-success">@_message</div>
+}
+
+<div class="row" style="display:flex; gap:2rem; flex-wrap:wrap">
+    <div style="flex:1; min-width:280px">
+        <h2>@( _edit.Id.HasValue ? "Редактирование" : "Новая категория")</h2>
+        <EditForm FormName="category-form" Model="_edit" OnValidSubmit="Save">
+            <div class="form-field">
+                <label>Название</label>
+                <InputText @bind-Value="_edit.Name" />
+            </div>
+            <div class="form-field">
+                <label>Slug</label>
+                <InputText @bind-Value="_edit.Slug" />
+            </div>
+            <div class="form-field">
+                <label>Описание</label>
+                <InputTextArea @bind-Value="_edit.Description" />
+            </div>
+            <div class="form-field">
+                <label>Порядок</label>
+                <InputNumber @bind-Value="_edit.SortOrder" />
+            </div>
+            <div class="form-field">
+                <label>
+                    <InputCheckbox @bind-Value="_edit.IsPublished" /> Опубликована
+                </label>
+            </div>
+            <button class="btn btn-primary" type="submit">Сохранить</button>
+            <button class="btn" type="button" @onclick="ResetForm">Сброс</button>
+        </EditForm>
+    </div>
+    <div style="flex:2; min-width:320px">
+        <table>
+            <thead>
+            <tr>
+                <th>Название</th>
+                <th>Slug</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var item in _items)
+            {
+                <tr>
+                    <td>@item.Name</td>
+                    <td>@item.Slug</td>
+                    <td>
+                        <button class="btn" @onclick="() => Edit(item)">Изменить</button>
+                        <button class="btn btn-danger" @onclick="() => Delete(item.Id!.Value)">Удалить</button>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    private List<CategoryEditDto> _items = [];
+    private CategoryEditDto _edit = NewCategory();
+    private string? _message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _items = (await Catalog.GetCategoriesForAdminAsync()).ToList();
+    }
+
+    private async Task Save()
+    {
+        var result = await Catalog.SaveCategoryAsync(_edit);
+        _message = result.Success ? "Сохранено." : result.Error;
+        if (result.Success)
+        {
+            ResetForm();
+            await LoadAsync();
+        }
+    }
+
+    private async Task Delete(Guid id)
+    {
+        var result = await Catalog.DeleteCategoryAsync(id);
+        _message = result.Success ? "Удалено." : result.Error;
+        await LoadAsync();
+    }
+
+    private void Edit(CategoryEditDto item) => _edit = new CategoryEditDto
+    {
+        Id = item.Id,
+        Name = item.Name,
+        Slug = item.Slug,
+        Description = item.Description,
+        SortOrder = item.SortOrder,
+        IsPublished = item.IsPublished
+    };
+
+    private void ResetForm() => _edit = NewCategory();
+
+    private static CategoryEditDto NewCategory() => new() { SortOrder = 0, IsPublished = true };
+}

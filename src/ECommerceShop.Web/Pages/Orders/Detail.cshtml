@@ -1,0 +1,52 @@
+@page "{id:guid}"
+@model ECommerceShop.Web.Pages.Orders.DetailModel
+@{
+    ViewData["Title"] = "Заказ";
+}
+
+@if (Model.Order is null)
+{
+    <p>Заказ не найден.</p>
+    return;
+}
+
+<div class="alert alert-success">Заказ принят. Номер: <strong>@Model.Order.Id</strong></div>
+
+<h1>Заказ @Model.Order.Id.ToString()[..8]…</h1>
+<p class="text-muted">@Model.Order.CreatedAt.ToLocalTime().ToString("f") · @Model.Order.Status</p>
+
+<dl class="row">
+    <dt class="col-sm-3">Клиент</dt>
+    <dd class="col-sm-9">@Model.Order.CustomerName</dd>
+    <dt class="col-sm-3">Email</dt>
+    <dd class="col-sm-9">@Model.Order.CustomerEmail</dd>
+    <dt class="col-sm-3">Доставка</dt>
+    <dd class="col-sm-9">@Model.Order.ShippingMethod — @Model.Order.ShippingAddress</dd>
+</dl>
+
+<table class="table">
+    <thead>
+    <tr>
+        <th>SKU</th>
+        <th>Товар</th>
+        <th>Цена</th>
+        <th>Кол-во</th>
+        <th>Сумма</th>
+    </tr>
+    </thead>
+    <tbody>
+    @foreach (var line in Model.Order.Lines)
+    {
+        <tr>
+            <td>@line.Sku</td>
+            <td>@line.ProductName (@line.VariantName)</td>
+            <td>@line.UnitPrice.ToString("N2") ₽</td>
+            <td>@line.Quantity</td>
+            <td>@line.LineTotal.ToString("N2") ₽</td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+<p class="fw-semibold fs-5">Итого: @Model.Order.TotalAmount.ToString("N2") ₽</p>
+<a class="btn btn-outline-primary" asp-page="/Index">В каталог</a>

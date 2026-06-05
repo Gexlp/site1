@@ -1,0 +1,26 @@
+﻿@inherits LayoutComponentBase
+
+<div class="admin-shell">
+    <aside class="admin-nav">
+        <a class="brand" href="/">EComm Admin</a>
+        <nav>
+            <a href="/categories">Категории</a>
+            <a href="/products">Товары</a>
+            <a href="/orders">Заказы</a>
+        </nav>
+        <AuthorizeView>
+            <Authorized>
+                <a href="/logout">Выход</a>
+            </Authorized>
+        </AuthorizeView>
+    </aside>
+    <main class="admin-content">
+        @Body
+    </main>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet>
+    Произошла ошибка.
+    <a href="." class="reload">Обновить</a>
+    <span class="dismiss">×</span>
+</div>

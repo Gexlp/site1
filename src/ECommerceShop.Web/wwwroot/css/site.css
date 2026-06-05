@@ -1,0 +1,14 @@
+.product-card img {
+    object-fit: cover;
+    height: 180px;
+    width: 100%;
+}
+
+.product-card .card-body {
+    display: flex;
+    flex-direction: column;
+}
+
+.product-card .card-body .btn {
+    margin-top: auto;
+}

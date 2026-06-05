@@ -1,0 +1,224 @@
+@page "/products/{ProductId:guid}"
+@page "/products/new"
+@attribute [Authorize(Roles = RoleNames.Admin)]
+@inject ICatalogService Catalog
+@rendermode InteractiveServer
+
+<PageTitle>Товар</PageTitle>
+
+<h1>@(IsNew ? "Новый товар" : "Редактирование товара")</h1>
+
+@if (!string.IsNullOrEmpty(_message))
+{
+    <div class="@(_isError ? "alert alert-danger" : "alert alert-success")">@_message</div>
+}
+
+<EditForm Model="_product" OnValidSubmit="SaveProduct">
+    <div class="form-field">
+        <label>Категория</label>
+        <InputSelect @bind-Value="_product.CategoryId" TValue="Guid">
+            @foreach (var cat in _categories)
+            {
+                <option value="@cat.Id">@cat.Name</option>
+            }
+        </InputSelect>
+    </div>
+    <div class="form-field">
+        <label>Название</label>
+        <InputText @bind-Value="_product.Name" />
+    </div>
+    <div class="form-field">
+        <label>Slug</label>
+        <InputText @bind-Value="_product.Slug" />
+    </div>
+    <div class="form-field">
+        <label>Описание</label>
+        <InputTextArea @bind-Value="_product.Description" />
+    </div>
+    <div class="form-field">
+        <label><InputCheckbox @bind-Value="_product.IsPublished" /> Опубликован</label>
+    </div>
+    <button class="btn btn-primary" type="submit">Сохранить товар</button>
+</EditForm>
+
+@if (!IsNew && _product.Id.HasValue)
+{
+    <hr />
+    <h2>Варианты (SKU)</h2>
+    <EditForm Model="_variant" OnValidSubmit="SaveVariant">
+        <div class="form-field">
+            <label>SKU</label>
+            <InputText @bind-Value="_variant.Sku" />
+        </div>
+        <div class="form-field">
+            <label>Название варианта</label>
+            <InputText @bind-Value="_variant.Name" />
+        </div>
+        <div class="form-field">
+            <label>Цена</label>
+            <InputNumber @bind-Value="_variant.Price" />
+        </div>
+        <div class="form-field">
+            <label>Остаток</label>
+            <InputNumber @bind-Value="_variant.StockQuantity" />
+        </div>
+        <div class="form-field">
+            <label><InputCheckbox @bind-Value="_variant.IsActive" /> Активен</label>
+        </div>
+        <button class="btn btn-primary" type="submit">Сохранить вариант</button>
+    </EditForm>
+
+    <table class="mt-3">
+        <thead>
+        <tr>
+            <th>SKU</th>
+            <th>Название</th>
+            <th>Цена</th>
+            <th>Остаток</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var v in _variants)
+        {
+            <tr>
+                <td>@v.Sku</td>
+                <td>@v.Name</td>
+                <td>@v.Price.ToString("N2")</td>
+                <td>@v.StockQuantity</td>
+                <td>
+                    <button class="btn" @onclick="() => EditVariant(v)">Изменить</button>
+                    <button class="btn btn-danger" @onclick="() => DeleteVariant(v.Id!.Value)">Удалить</button>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+
+    <hr />
+    <h2>Изображение</h2>
+
+    @if (_images.Count > 0)
+    {
+        <div class="image-previews">
+            @foreach (var img in _images)
+            {
+                <div class="image-preview">
+                    <img src="@img.Url" alt="@_product.Name" />
+                    @if (img.IsPrimary)
+                    {
+                        <span class="image-badge">Основное</span>
+                    }
+                </div>
+            }
+        </div>
+    }
+
+    <InputFile OnChange="UploadImage" accept="image/*" />
+}
+
+@code {
+    [Parameter] public Guid? ProductId { get; set; }
+
+    private bool IsNew => ProductId is null || ProductId == Guid.Empty;
+    private ProductEditDto _product = new() { IsPublished = true };
+    private ProductVariantEditDto _variant = new() { IsActive = true };
+    private List<CategoryEditDto> _categories = [];
+    private List<ProductVariantEditDto> _variants = [];
+    private List<ProductImageDto> _images = [];
+    private string? _message;
+    private bool _isError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _categories = (await Catalog.GetCategoriesForAdminAsync()).ToList();
+        if (_categories.Count > 0 && _product.CategoryId == Guid.Empty)
+        {
+            _product.CategoryId = _categories[0].Id!.Value;
+        }
+
+        if (!IsNew)
+        {
+            var products = await Catalog.GetProductsForAdminAsync();
+            var existing = products.FirstOrDefault(p => p.Id == ProductId);
+            if (existing is not null)
+            {
+                _product = existing;
+                await LoadVariantsAsync();
+                _images = (await Catalog.GetProductImagesAsync(_product.Id!.Value)).ToList();
+            }
+        }
+    }
+
+    private async Task LoadVariantsAsync()
+    {
+        if (_product.Id.HasValue)
+        {
+            _variants = (await Catalog.GetVariantsForAdminAsync(_product.Id.Value)).ToList();
+            _variant.ProductId = _product.Id.Value;
+        }
+    }
+
+    private async Task SaveProduct()
+    {
+        var result = await Catalog.SaveProductAsync(_product);
+        _isError = !result.Success;
+        _message = result.Success ? "Товар сохранён." : result.Error;
+        if (result.Success)
+        {
+            _product.Id = result.Value;
+            ProductId = result.Value;
+            await LoadVariantsAsync();
+        }
+    }
+
+    private async Task SaveVariant()
+    {
+        _variant.ProductId = _product.Id ?? Guid.Empty;
+        var result = await Catalog.SaveVariantAsync(_variant);
+        _isError = !result.Success;
+        _message = result.Success ? "Вариант сохранён." : result.Error;
+        if (result.Success)
+        {
+            _variant = new ProductVariantEditDto { ProductId = _product.Id!.Value, IsActive = true };
+            await LoadVariantsAsync();
+        }
+    }
+
+    private void EditVariant(ProductVariantEditDto v) => _variant = new ProductVariantEditDto
+    {
+        Id = v.Id,
+        ProductId = v.ProductId,
+        Sku = v.Sku,
+        Name = v.Name,
+        Price = v.Price,
+        StockQuantity = v.StockQuantity,
+        IsActive = v.IsActive
+    };
+
+    private async Task DeleteVariant(Guid id)
+    {
+        var result = await Catalog.DeleteVariantAsync(id);
+        _isError = !result.Success;
+        _message = result.Success ? "Вариант удалён." : result.Error;
+        await LoadVariantsAsync();
+    }
+
+    private async Task UploadImage(InputFileChangeEventArgs e)
+    {
+        if (_product.Id is null || e.File is null)
+        {
+            return;
+        }
+
+        await using var stream = e.File.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024);
+        var result = await Catalog.ReplaceProductImageAsync(_product.Id.Value, stream, e.File.Name);
+        _isError = !result.Success;
+        _message = result.Success ? "Изображение заменено." : result.Error;
+
+        if (result.Success)
+        {
+            _images = (await Catalog.GetProductImagesAsync(_product.Id.Value)).ToList();
+        }
+    }
+}

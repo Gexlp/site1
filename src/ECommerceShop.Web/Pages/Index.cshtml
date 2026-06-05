@@ -1,0 +1,54 @@
+@page
+@model ECommerceShop.Web.Pages.IndexModel
+@{
+    ViewData["Title"] = "Каталог";
+}
+
+<h1 class="mb-4">Каталог</h1>
+
+<form method="get" class="row g-3 mb-4">
+    <div class="col-md-4">
+        <select name="categoryId" class="form-select" onchange="this.form.submit()">
+            <option value="">Все категории</option>
+            @foreach (var category in Model.Categories)
+            {
+                <option value="@category.Id" selected="@(Model.SelectedCategoryId == category.Id)">@category.Name</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-6">
+        <input type="search" name="search" value="@Model.Search" class="form-control" placeholder="Поиск..." />
+    </div>
+    <div class="col-md-2">
+        <button type="submit" class="btn btn-primary w-100">Найти</button>
+    </div>
+</form>
+
+<div class="row row-cols-1 row-cols-md-3 g-4">
+    @foreach (var product in Model.Products)
+    {
+        <div class="col">
+            <div class="card product-card h-100 shadow-sm">
+                @if (!string.IsNullOrEmpty(product.PrimaryImageUrl))
+                {
+                    <img src="@product.PrimaryImageUrl" class="card-img-top" alt="@product.Name" />
+                }
+                else
+                {
+                    <div class="bg-light d-flex align-items-center justify-content-center" style="height:180px">Нет фото</div>
+                }
+                <div class="card-body">
+                    <p class="text-muted small mb-1">@product.CategoryName</p>
+                    <h5 class="card-title">@product.Name</h5>
+                    <p class="fw-semibold">от @product.MinPrice.ToString("N2") ₽</p>
+                    <a class="btn btn-outline-primary" asp-page="/Product" asp-route-slug="@product.Slug">Подробнее</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@if (!Model.Products.Any())
+{
+    <p class="text-muted">Товары не найдены.</p>
+}

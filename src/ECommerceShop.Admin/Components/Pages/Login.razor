@@ -1,0 +1,14 @@
+@page "/login"
+@attribute [AllowAnonymous]
+@inject NavigationManager Navigation
+
+<h1>Вход в админку</h1>
+
+<p>Вход выполняется через <a href="http://localhost:5173/login">витрину магазина</a>.</p>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Navigation.NavigateTo("http://localhost:5173/login", forceLoad: true);
+    }
+}

@@ -1,0 +1,71 @@
+@page "/sso"
+@using ECommerceShop.Infrastructure.Identity
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.WebUtilities
+@attribute [AllowAnonymous]
+@inject IOptions<JwtOptions> JwtOptions
+@inject UserManager<ApplicationUser> UserManager
+@inject SignInManager<ApplicationUser> SignInManager
+@inject NavigationManager Navigation
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+        var query = QueryHelpers.ParseQuery(uri.Query);
+        var token = query.TryGetValue("token", out var values) ? values.FirstOrDefault() : null;
+
+        if (string.IsNullOrEmpty(token))
+        {
+            Navigation.NavigateTo("/login", forceLoad: true);
+            return;
+        }
+
+        try
+        {
+            var tokenHandler = new JwtSecurityTokenHandler();
+            var jwtSettings = JwtOptions.Value;
+            var validationParameters = new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidateAudience = true,
+                ValidateLifetime = true,
+                ValidateIssuerSigningKey = true,
+                ValidIssuer = jwtSettings.Issuer,
+                ValidAudience = jwtSettings.Audience,
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.Key)),
+                ClockSkew = TimeSpan.FromMinutes(1)
+            };
+
+            var principal = tokenHandler.ValidateToken(token, validationParameters, out _);
+            var userId = principal.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (userId is null)
+            {
+                Navigation.NavigateTo("/login", forceLoad: true);
+                return;
+            }
+
+            var user = await UserManager.FindByIdAsync(userId);
+            if (user is null)
+            {
+                Navigation.NavigateTo("/login", forceLoad: true);
+                return;
+            }
+
+            var roles = await UserManager.GetRolesAsync(user);
+            if (!roles.Contains(RoleNames.Admin))
+            {
+                Navigation.NavigateTo("/login", forceLoad: true);
+                return;
+            }
+
+            await SignInManager.SignInAsync(user, isPersistent: true);
+            Navigation.NavigateTo("/", forceLoad: true);
+        }
+        catch
+        {
+            Navigation.NavigateTo("/login", forceLoad: true);
+        }
+    }
+}

@@ -1,0 +1,66 @@
+@page "/admin/products"
+@attribute [Authorize(Roles = RoleNames.Admin)]
+@inject ICatalogService Catalog
+@rendermode InteractiveServer
+
+<PageTitle>Товары</PageTitle>
+
+<h1>Товары</h1>
+
+<p>
+    <a class="btn btn-primary" href="/admin/products/new">Добавить товар</a>
+</p>
+
+@if (!string.IsNullOrEmpty(_message))
+{
+    <div class="@(_isError ? "alert alert-danger" : "alert alert-success")">@_message</div>
+}
+
+<table>
+    <thead>
+    <tr>
+        <th>Название</th>
+        <th>Slug</th>
+        <th>Опубликован</th>
+        <th></th>
+    </tr>
+    </thead>
+    <tbody>
+    @foreach (var product in _products)
+    {
+        <tr>
+            <td>@product.Name</td>
+            <td>@product.Slug</td>
+            <td>@(product.IsPublished ? "Да" : "Нет")</td>
+            <td>
+                <a class="btn" href="/admin/products/@product.Id">Редактировать</a>
+                <button class="btn btn-danger" @onclick="() => Delete(product.Id!.Value)">Удалить</button>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+@code {
+    private List<ProductEditDto> _products = [];
+    private string? _message;
+    private bool _isError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _products = (await Catalog.GetProductsForAdminAsync()).ToList();
+    }
+
+    private async Task Delete(Guid id)
+    {
+        var result = await Catalog.DeleteProductAsync(id);
+        _isError = !result.Success;
+        _message = result.Success ? "Товар удалён." : result.Error;
+        await LoadAsync();
+    }
+}

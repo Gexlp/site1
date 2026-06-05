@@ -1,0 +1,74 @@
+@page
+@model ECommerceShop.Web.Pages.Checkout.IndexModel
+@{
+    ViewData["Title"] = "Оформление заказа";
+}
+
+<h1 class="mb-4">Оформление заказа</h1>
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger">@Model.ErrorMessage</div>
+}
+
+@if (Model.Cart is null || !Model.Cart.Items.Any())
+{
+    <p>Корзина пуста.</p>
+    return;
+}
+
+<div class="row">
+    <div class="col-md-7">
+        <form method="post">
+            <div class="mb-3">
+                <label asp-for="Input.CustomerName" class="form-label"></label>
+                <input asp-for="Input.CustomerName" class="form-control" />
+                <span asp-validation-for="Input.CustomerName" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Input.CustomerEmail" class="form-label"></label>
+                <input asp-for="Input.CustomerEmail" class="form-control" />
+                <span asp-validation-for="Input.CustomerEmail" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Input.ShippingAddress" class="form-label"></label>
+                <textarea asp-for="Input.ShippingAddress" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Input.ShippingAddress" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Input.ShippingMethod" class="form-label"></label>
+                <select asp-for="Input.ShippingMethod" class="form-select">
+                    <option value="courier">Курьер (фикс.)</option>
+                    <option value="pickup">Самовывоз</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Input.Comment" class="form-label"></label>
+                <textarea asp-for="Input.Comment" class="form-control" rows="2"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg">Подтвердить заказ</button>
+        </form>
+    </div>
+    <div class="col-md-5">
+        <div class="card">
+            <div class="card-body">
+                <h5>Ваш заказ</h5>
+                <ul class="list-unstyled">
+                    @foreach (var item in Model.Cart.Items)
+                    {
+                        <li class="d-flex justify-content-between py-1 border-bottom">
+                            <span>@item.ProductName × @item.Quantity</span>
+                            <span>@((item.UnitPrice * item.Quantity).ToString("N2")) ₽</span>
+                        </li>
+                    }
+                </ul>
+                <p class="fw-semibold mt-3 mb-0">Итого: @Model.Cart.Total.ToString("N2") ₽</p>
+                <p class="text-muted small mt-2">Оплата не подключена — заказ сохраняется для обработки менеджером.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

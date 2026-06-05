@@ -1,0 +1,45 @@
+@page "/products"
+@attribute [Authorize(Roles = RoleNames.Admin)]
+@inject ICatalogService Catalog
+@rendermode InteractiveServer
+
+<PageTitle>Товары</PageTitle>
+
+<h1>Товары</h1>
+
+<p>
+    <a class="btn btn-primary" href="/products/new">Добавить товар</a>
+</p>
+
+<table>
+    <thead>
+    <tr>
+        <th>Название</th>
+        <th>Slug</th>
+        <th>Опубликован</th>
+        <th></th>
+    </tr>
+    </thead>
+    <tbody>
+    @foreach (var product in _products)
+    {
+        <tr>
+            <td>@product.Name</td>
+            <td>@product.Slug</td>
+            <td>@(product.IsPublished ? "Да" : "Нет")</td>
+            <td>
+                <a class="btn" href="/products/@product.Id">Редактировать</a>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+@code {
+    private List<ProductEditDto> _products = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _products = (await Catalog.GetProductsForAdminAsync()).ToList();
+    }
+}

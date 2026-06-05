@@ -1,0 +1,84 @@
+﻿<script>
+    window.addEventListener('DOMContentLoaded', () => {
+        const reconnectModal = document.getElementById("components-reconnect-modal");
+        if (!reconnectModal) return;
+        reconnectModal.addEventListener("components-reconnect-state-changed", (event) => {
+            if (event.detail.state === "show") {
+                reconnectModal.showModal();
+            } else if (event.detail.state === "hide") {
+                reconnectModal.close();
+            } else if (event.detail.state === "failed") {
+                document.addEventListener("visibilitychange", retryWhenDocumentBecomesVisible);
+            } else if (event.detail.state === "rejected") {
+                location.reload();
+            }
+        });
+
+        document.getElementById("components-reconnect-button")?.addEventListener("click", retry);
+        document.getElementById("components-resume-button")?.addEventListener("click", resume);
+
+        async function retry() {
+            document.removeEventListener("visibilitychange", retryWhenDocumentBecomesVisible);
+            try {
+                const successful = await Blazor.reconnect();
+                if (!successful) {
+                    const resumeSuccessful = await Blazor.resumeCircuit();
+                    if (!resumeSuccessful) {
+                        location.reload();
+                    } else {
+                        reconnectModal.close();
+                    }
+                }
+            } catch {
+                document.addEventListener("visibilitychange", retryWhenDocumentBecomesVisible);
+            }
+        }
+
+        async function resume() {
+            try {
+                const successful = await Blazor.resumeCircuit();
+                if (!successful) {
+                    location.reload();
+                }
+            } catch {
+                reconnectModal.classList.replace("components-reconnect-paused", "components-reconnect-resume-failed");
+            }
+        }
+
+        async function retryWhenDocumentBecomesVisible() {
+            if (document.visibilityState === "visible") {
+                await retry();
+            }
+        }
+    });
+</script>
+
+<dialog id="components-reconnect-modal" data-nosnippet>
+    <div class="components-reconnect-container">
+        <div class="components-rejoining-animation" aria-hidden="true">
+            <div></div>
+            <div></div>
+        </div>
+        <p class="components-reconnect-first-attempt-visible">
+            Rejoining the server...
+        </p>
+        <p class="components-reconnect-repeated-attempt-visible">
+            Rejoin failed... trying again in <span id="components-seconds-to-next-attempt"></span> seconds.
+        </p>
+        <p class="components-reconnect-failed-visible">
+            Failed to rejoin.<br />Please retry or reload the page.
+        </p>
+        <button id="components-reconnect-button" class="components-reconnect-failed-visible">
+            Retry
+        </button>
+        <p class="components-pause-visible">
+            The session has been paused by the server.
+        </p>
+        <p class="components-resume-failed-visible">
+            Failed to resume the session.<br />Please retry or reload the page.
+        </p>
+        <button id="components-resume-button" class="components-pause-visible components-resume-failed-visible">
+            Resume
+        </button>
+    </div>
+</dialog>

@@ -1,0 +1,94 @@
+@page "/admin/orders/{OrderId:guid}"
+@attribute [Authorize(Roles = RoleNames.Admin)]
+@inject IOrderService OrderService
+@rendermode InteractiveServer
+
+<PageTitle>Заказ</PageTitle>
+
+@if (_order is null)
+{
+    <p>Заказ не найден.</p>
+    return;
+}
+
+<h1>Заказ @_order.Id.ToString()[..8]…</h1>
+<p>@_order.CreatedAt.ToLocalTime().ToString("f")</p>
+
+<dl>
+    <dt>Клиент</dt>
+    <dd>@_order.CustomerName (@_order.CustomerEmail)</dd>
+    <dt>Доставка</dt>
+    <dd>@_order.ShippingMethod — @_order.ShippingAddress</dd>
+    @if (!string.IsNullOrEmpty(_order.Comment))
+    {
+        <dt>Комментарий</dt>
+        <dd>@_order.Comment</dd>
+    }
+</dl>
+
+<div class="form-field">
+    <label>Статус</label>
+    <InputSelect @bind-Value="_status" TValue="OrderStatus">
+        @foreach (var status in Enum.GetValues<OrderStatus>())
+        {
+            <option value="@status">@status</option>
+        }
+    </InputSelect>
+    <button class="btn btn-primary mt-2" @onclick="UpdateStatus">Обновить статус</button>
+</div>
+
+<table>
+    <thead>
+    <tr>
+        <th>SKU</th>
+        <th>Товар</th>
+        <th>Цена</th>
+        <th>Кол-во</th>
+        <th>Сумма</th>
+    </tr>
+    </thead>
+    <tbody>
+    @foreach (var line in _order.Lines)
+    {
+        <tr>
+            <td>@line.Sku</td>
+            <td>@line.ProductName (@line.VariantName)</td>
+            <td>@line.UnitPrice.ToString("N2")</td>
+            <td>@line.Quantity</td>
+            <td>@line.LineTotal.ToString("N2")</td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+<p><strong>Итого: @_order.TotalAmount.ToString("N2") ₽</strong></p>
+<a href="/admin/orders" class="btn">← К списку</a>
+
+@if (!string.IsNullOrEmpty(_message))
+{
+    <div class="alert alert-success mt-3">@_message</div>
+}
+
+@code {
+    [Parameter] public Guid OrderId { get; set; }
+
+    private OrderDetailDto? _order;
+    private OrderStatus _status;
+    private string? _message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _order = await OrderService.GetOrderAsync(OrderId, null, isAdmin: true);
+        if (_order is not null)
+        {
+            _status = _order.Status;
+        }
+    }
+
+    private async Task UpdateStatus()
+    {
+        var result = await OrderService.UpdateOrderStatusAsync(OrderId, _status);
+        _message = result.Success ? "Статус обновлён." : result.Error;
+        _order = await OrderService.GetOrderAsync(OrderId, null, isAdmin: true);
+    }
+}

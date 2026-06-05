@@ -1,0 +1,43 @@
+@page "/orders"
+@attribute [Authorize(Roles = RoleNames.Admin)]
+@inject IOrderService OrderService
+@rendermode InteractiveServer
+
+<PageTitle>Заказы</PageTitle>
+
+<h1>Заказы</h1>
+
+<table>
+    <thead>
+    <tr>
+        <th>Дата</th>
+        <th>Клиент</th>
+        <th>Email</th>
+        <th>Статус</th>
+        <th>Сумма</th>
+        <th></th>
+    </tr>
+    </thead>
+    <tbody>
+    @foreach (var order in _orders)
+    {
+        <tr>
+            <td>@order.CreatedAt.ToLocalTime().ToString("g")</td>
+            <td>@order.CustomerName</td>
+            <td>@order.CustomerEmail</td>
+            <td>@order.Status</td>
+            <td>@order.TotalAmount.ToString("N2") ₽</td>
+            <td><a class="btn" href="/orders/@order.Id">Открыть</a></td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+@code {
+    private List<AdminOrderListItemDto> _orders = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _orders = (await OrderService.GetOrdersForAdminAsync()).ToList();
+    }
+}

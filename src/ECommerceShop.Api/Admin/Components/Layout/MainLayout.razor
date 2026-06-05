@@ -1,0 +1,41 @@
+﻿@inherits LayoutComponentBase
+
+<div class="admin-shell">
+    <aside class="admin-nav">
+        <a class="brand" href="/admin">EComm Admin</a>
+        <nav>
+            <a href="/admin/categories">Категории</a>
+            <a href="/admin/products">Товары</a>
+            <a href="/admin/orders">Заказы</a>
+        </nav>
+        <AuthorizeView>
+            <Authorized>
+                <a href="/admin/logout">Выход</a>
+            </Authorized>
+        </AuthorizeView>
+    </aside>
+    <main class="admin-content">
+        @Body
+    </main>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet>
+    Произошла ошибка.
+    <a href="." class="reload">Обновить</a>
+    <span class="dismiss">×</span>
+</div>
+
+<script>
+    // Hide error UI on successful reconnect
+    document.addEventListener("DOMContentLoaded", function () {
+        const errorUi = document.getElementById("blazor-error-ui");
+        if (errorUi) {
+            // Blazor hides/shows this via class "show"; hide on any click
+            errorUi.addEventListener("click", function (e) {
+                if (e.target.classList.contains("dismiss")) {
+                    errorUi.style.display = "none";
+                }
+            });
+        }
+    });
+</script>

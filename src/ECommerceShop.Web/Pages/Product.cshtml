@@ -1,0 +1,55 @@
+@page "/product/{slug}"
+@model ECommerceShop.Web.Pages.ProductModel
+@{
+    ViewData["Title"] = Model.Product?.Name ?? "Товар";
+}
+
+@if (Model.Product is null)
+{
+    <p>Товар не найден.</p>
+    return;
+}
+
+<div class="row">
+    <div class="col-md-6">
+        @{
+            var image = Model.Product.Images.FirstOrDefault(i => i.IsPrimary) ?? Model.Product.Images.FirstOrDefault();
+        }
+        @if (image is not null)
+        {
+            <img src="@image.Url" class="img-fluid rounded" alt="@Model.Product.Name" />
+        }
+        else
+        {
+            <div class="bg-light rounded p-5 text-center text-muted">Нет изображения</div>
+        }
+    </div>
+    <div class="col-md-6">
+        <p class="text-muted">@Model.Product.CategoryName</p>
+        <h1>@Model.Product.Name</h1>
+        <p>@Model.Product.Description</p>
+
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="alert alert-danger">@Model.ErrorMessage</div>
+        }
+
+        <form method="post" asp-page-handler="AddToCart">
+            <input type="hidden" asp-for="Slug" />
+            <div class="mb-3">
+                <label class="form-label">Вариант</label>
+                <select asp-for="SelectedVariantId" class="form-select" required>
+                    @foreach (var variant in Model.Product.Variants)
+                    {
+                        <option value="@variant.Id">@variant.Name — @variant.Price.ToString("N2") ₽ (в наличии: @variant.StockQuantity)</option>
+                    }
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Количество</label>
+                <input asp-for="Quantity" type="number" min="1" class="form-control" style="max-width:120px" />
+            </div>
+            <button type="submit" class="btn btn-primary">В корзину</button>
+        </form>
+    </div>
+</div>

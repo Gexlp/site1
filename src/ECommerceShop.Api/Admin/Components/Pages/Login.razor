@@ -1,0 +1,15 @@
+@page "/admin/login"
+@rendermode InteractiveServer
+@attribute [AllowAnonymous]
+@inject IJSRuntime JSRuntime
+
+<h1>Вход в админку</h1>
+
+<p>Вход выполняется через <a href="/login">витрину магазина</a>.</p>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        await JSRuntime.InvokeVoidAsync("window.location.replace", "/login");
+    }
+}

@@ -1,0 +1,23 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.DotSettings.user
+
+## IDE
+.idea/
+.vscode/
+
+## Uploads & secrets
+uploads/
+appsettings.*.local.json
+**/secrets.json
+
+## OS
+Thumbs.db
+.DS_Store
+
+## Docker
+ecomm_pgdata/
